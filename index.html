@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matplotlib子图布局可视化平台 - 022340608</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #e8f5e8 0%, #d4f1d4 50%, #c1ecc1 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(76, 175, 80, 0.2);
+            position: relative;
+        }
+        
+        .student-id {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: #2e7d32;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .header h1 {
+            color: #2e7d32;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header p {
+            color: #558b2f;
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+        
+        .exercise-section {
+            background: rgba(255, 255, 255, 0.95);
+            margin-bottom: 30px;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.15);
+            border-left: 5px solid #66bb6a;
+        }
+        
+        .exercise-title {
+            color: #2e7d32;
+            font-size: 1.8em;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #81c784;
+        }
+        
+        .exercise-description {
+            background: #f1f8e9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #aed581;
+        }
+        
+        .exercise-description h3 {
+            color: #558b2f;
+            margin-bottom: 8px;
+        }
+        
+        .exercise-description p {
+            color: #33691e;
+            line-height: 1.6;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin: 20px 0;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .subplots-container {
+            display: grid;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .subplot-grid-2x1 {
+            grid-template-columns: 1fr;
+            grid-template-rows: 1fr 1fr;
+        }
+        
+        .subplot-grid-1x2 {
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr;
+        }
+        
+        .subplot-grid-custom {
+            grid-template-columns: 2fr 1fr;
+            grid-template-rows: 1fr 1fr;
+        }
+        
+        .subplot-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            position: relative;
+            height: 300px;
+        }
+        
+        .annotation {
+            background: #e8f5e8;
+            border: 1px solid #81c784;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 5px;
+            font-size: 0.9em;
+            color: #2e7d32;
+        }
+        
+        .data-highlight {
+            background: #fff3e0;
+            border: 1px solid #ffb74d;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .code-snippet {
+            background: #f5f5f5;
+            border: 1px solid #e0e0e0;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            color: #424242;
+            overflow-x: auto;
+        }
+        
+        .loading-indicator {
+            text-align: center;
+            padding: 20px;
+            color: #66bb6a;
+            font-weight: bold;
+        }
+        
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border: 1px solid #ef5350;
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .subplot-grid-1x2 {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr 1fr;
+            }
+            
+            .subplot-grid-custom {
+                grid-template-columns: 1fr;
+                grid-template-rows: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="student-id">学号：022340608</div>
+            <h1>🌱 Matplotlib子图布局可视化平台</h1>
+            <p>深入学习Matplotlib的子图创建和布局技巧，通过实际练习掌握各种布局方法</p>
+        </div>
+
+        <!-- 练习1: plt.subplot()基础 -->
+        <div class="exercise-section">
+            <h2 class="exercise-title">练习1: plt.subplot()基础 - 2x1布局</h2>
+            <div class="exercise-description">
+                <h3>知识点：plt.subplot()</h3>
+                <p>使用plt.subplot()在一个2x1的布局(2行1列)中，分别绘制条形图和折线图来展示智能手表和蓝牙耳机的季度销量。</p>
+            </div>
+            
+            <div class="data-highlight">
+                <strong>数据说明：</strong>
+                <br>智能手表销量：[120, 150, 130, 180] 万台
+                <br>蓝牙耳机销量：[200, 180, 220, 250] 万台
+                <br>时间范围：第一季度到第四季度
+            </div>
+            
+            <div class="subplots-container subplot-grid-2x1">
+                <div class="subplot-item">
+                    <canvas id="watchChart"></canvas>
+                    <div class="loading-indicator" id="watchChart-loading">正在加载图表...</div>
+                </div>
+                <div class="subplot-item">
+                    <canvas id="headsetChart"></canvas>
+                    <div class="loading-indicator" id="headsetChart-loading">正在加载图表...</div>
+                </div>
+            </div>
+            
+            <div class="annotation">
+                <strong>关键实现：</strong>
+                <div class="code-snippet">
+plt.subplot(211)  # 2行1列的第1个子图
+plt.bar(quarters, watch_sales)
+plt.title('智能手表季度销量')
+
+plt.subplot(212)  # 2行1列的第2个子图
+plt.plot(quarters, headset_sales, 'g-s')
+plt.title('蓝牙耳机季度销量')
+                </div>
+            </div>
+        </div>
+
+        <!-- 练习2: plt.subplots()与坐标轴共享 -->
+        <div class="exercise-section">
+            <h2 class="exercise-title">练习2: plt.subplots()与坐标轴共享 - 1x2布局</h2>
+            <div class="exercise-description">
+                <h3>知识点：plt.subplots()和sharey=True</h3>
+                <p>使用plt.subplots()创建一个1x2的布局(1行2列)，让两个子图共享Y轴，便于比较不同社交平台的用户性别比例。</p>
+            </div>
+            
+            <div class="data-highlight">
+                <strong>数据说明：</strong>
+                <br>平台：微博、B站、抖音、小红书、知乎
+                <br>男性用户：[55, 45, 50, 30, 60] 百万
+                <br>女性用户：[45, 55, 50, 70, 40] 百万
+            </div>
+            
+            <div class="subplots-container subplot-grid-1x2">
+                <div class="subplot-item">
+                    <canvas id="maleChart"></canvas>
+                    <div class="loading-indicator" id="maleChart-loading">正在加载图表...</div>
+                </div>
+                <div class="subplot-item">
+                    <canvas id="femaleChart"></canvas>
+                    <div class="loading-indicator" id="femaleChart-loading">正在加载图表...</div>
+                </div>
+            </div>
+            
+            <div class="annotation">
+                <strong>关键实现：</strong>
+                <div class="code-snippet">
+fig, (ax1, ax2) = plt.subplots(1, 2, sharey=True)
+ax1.barh(platforms, male_users)
+ax2.barh(platforms, female_users)
+                </div>
+            </div>
+        </div>
+
+        <!-- 练习3: plt.subplot2grid()非对称布局 -->
+        <div class="exercise-section">
+            <h2 class="exercise-title">练习3: plt.subplot2grid()非对称布局 - 2x2网格</h2>
+            <div class="exercise-description">
+                <h3>知识点：plt.subplot2grid()，使用rowspan和colspan</h3>
+                <p>使用plt.subplot2grid()创建一个2x2的非对称网格布局，展示网站流量来源分析和月度访问量趋势。</p>
+            </div>
+            
+            <div class="data-highlight">
+                <strong>数据说明：</strong>
+                <br>流量来源：直接访问20%、搜索引擎40%、社交媒体30%、推荐链接10%
+                <br>2024年变化：直接访问15%、搜索引擎35%、社交媒体40%、推荐链接10%
+                <br>月度访问量：1.5→1.8→2.2→2.0→2.5→2.8 百万（1-6月）
+            </div>
+            
+            <div class="subplots-container subplot-grid-custom">
+                <div class="subplot-item">
+                    <canvas id="source2023Chart"></canvas>
+                    <div class="loading-indicator" id="source2023Chart-loading">正在加载图表...</div>
+                </div>
+                <div class="subplot-item" style="grid-row: span 2;">
+                    <canvas id="visitsChart"></canvas>
+                    <div class="loading-indicator" id="visitsChart-loading">正在加载图表...</div>
+                </div>
+                <div class="subplot-item">
+                    <canvas id="source2024Chart"></canvas>
+                    <div class="loading-indicator" id="source2024Chart-loading">正在加载图表...</div>
+                </div>
+            </div>
+            
+            <div class="annotation">
+                <strong>关键实现：</strong>
+                <div class="code-snippet">
+ax1 = plt.subplot2grid((2,2), (0,0))  # 左上
+ax2 = plt.subplot2grid((2,2), (1,0))  # 左下
+ax3 = plt.subplot2grid((2,2), (0,1), rowspan=2)  # 右侧跨2行
+                </div>
+            </div>
+        </div>
+
+        <!-- 练习4: ax.twinx()双坐标轴 -->
+        <div class="exercise-section">
+            <h2 class="exercise-title">练习4: ax.twinx()双坐标轴 - 股价与成交量</h2>
+            <div class="exercise-description">
+                <h3>知识点：ax.twinx()</h3>
+                <p>在同一个图表中使用两个Y轴(左侧和右侧)来展示不同尺度的数据，分析股票价格与成交量的关系。</p>
+            </div>
+            
+            <div class="data-highlight">
+                <strong>数据说明：</strong>
+                <br>股价走势：100→105→115→110→120→135 元
+                <br>成交量：1.2→1.5→2.0→1.8→2.5→3.0 百万股
+                <br>时间范围：1-6月
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="stockChart"></canvas>
+                <div class="loading-indicator" id="stockChart-loading">正在加载图表...</div>
+            </div>
+            
+            <div class="annotation">
+                <strong>关键实现：</strong>
+                <div class="code-snippet">
+ax1 = plt.subplots()
+ax1.bar(months, volume, color='tab:blue')
+ax2 = ax1.twinx()
+ax2.plot(months, price, 'r-o')
+ax1.set_ylabel('成交量 (百万股)', color='tab:blue')
+ax2.set_ylabel('股价 (元)', color='tab:red')
+                </div>
+            </div>
+        </div>
+
+        <!-- 练习5: GridSpec 自定义布局 -->
+        <div class="exercise-section">
+            <h2 class="exercise-title">练习5: GridSpec 自定义布局 - 大学招生分析</h2>
+            <div class="exercise-description">
+                <h3>知识点：matplotlib.gridspec.GridSpec和constrained_layout=True</h3>
+                <p>使用GridSpec创建灵活的2x2布局，展示大学年度招生总体趋势和分学院招生情况。</p>
+            </div>
+            
+            <div class="data-highlight">
+                <strong>数据说明：</strong>
+                <br>总招生：2021年20000→2024年24000人
+                <br>学院分布：工学院8000、文学院5000、商学院6000、理学院4000人
+                <br>数据年份：2021-2024年
+            </div>
+            
+            <div class="subplots-container" style="grid-template-columns: 1fr; grid-template-rows: auto auto;">
+                <div class="subplot-item" style="height: 250px;">
+                    <canvas id="totalEnrollmentChart"></canvas>
+                    <div class="loading-indicator" id="totalEnrollmentChart-loading">正在加载图表...</div>
+                </div>
+                <div class="subplots-container subplot-grid-1x2">
+                    <div class="subplot-item">
+                        <canvas id="collegePieChart"></canvas>
+                        <div class="loading-indicator" id="collegePieChart-loading">正在加载图表...</div>
+                    </div>
+                    <div class="subplot-item">
+                        <canvas id="collegeBarChart"></canvas>
+                        <div class="loading-indicator" id="collegeBarChart-loading">正在加载图表...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="annotation">
+                <strong>关键实现：</strong>
+                <div class="code-snippet">
+fig = plt.figure(constrained_layout=True)
+gs = fig.add_gridspec(2, 2)
+ax1 = fig.add_subplot(gs[0, :])  # 跨2列
+ax2 = fig.add_subplot(gs[1, 0])  # 左下
+ax3 = fig.add_subplot(gs[1, 1])  # 右下
+                </div>
+            </div>
+        </div>
+
+        <div class="exercise-section" style="text-align: center; background: rgba(46, 125, 50, 0.1);">
+            <p style="color: #2e7d32; font-size: 1.1em; font-weight: bold;">
+                🎓 可视化平台制作完成 | 学号：022340608 | 2025年
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // 等待Chart.js加载完成
+        function waitForChartJS() {
+            return new Promise((resolve, reject) => {
+                if (typeof Chart !== 'undefined') {
+                    resolve();
+                } else {
+                    const script = document.createElement('script');
+                    script.src = 'https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js';
+                    script.onload = resolve;
+                    script.onerror = reject;
+                    document.head.appendChild(script);
+                }
+            });
+        }
+
+        // 隐藏加载指示器
+        function hideLoadingIndicator(chartId) {
+            const loader = document.getElementById(chartId + '-loading');
+            if (loader) {
+                loader.style.display = 'none';
+            }
+        }
+
+        // 显示错误信息
+        function showError(chartId, message) {
+            const loader = document.getElementById(chartId + '-loading');
+            if (loader) {
+                loader.innerHTML = `<div class="error-message">图表加载失败: ${message}</div>`;
+            }
+        }
+
+        // 初始化所有图表
+        async function initCharts() {
+            try {
+                await waitForChartJS();
+                console.log('Chart.js loaded successfully');
+
+                // 全局图表配置
+                Chart.defaults.font.family = "'Microsoft YaHei', 'Arial', sans-serif";
+                Chart.defaults.responsive = true;
+                Chart.defaults.maintainAspectRatio = false;
+
+                // 练习1数据
+                const quarters = ['第一季度', '第二季度', '第三季度', '第四季度'];
+                const watchSales = [120, 150, 130, 180];
+                const headsetSales = [200, 180, 220, 250];
+
+                // 练习1：智能手表条形图
+                try {
+                    new Chart(document.getElementById('watchChart'), {
+                        type: 'bar',
+                        data: {
+                            labels: quarters,
+                            datasets: [{
+                                label: '智能手表销量',
+                                data: watchSales,
+                                backgroundColor: 'rgba(102, 187, 106, 0.8)',
+                                borderColor: 'rgba(76, 175, 80, 1)',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: '智能手表季度销量',
+                                    font: { size: 16, weight: 'bold' },
+                                    color: '#2e7d32'
+                                },
+                                legend: { display: false }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    title: {
+                                        display: true,
+                                        text: '销量 (万台)',
+                                        color: '#558b2f'
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    hideLoadingIndicator('watchChart');
+                } catch (error) {
+                    showError('watchChart', error.message);
+                }
+
+                // 练习1：蓝牙耳机折线图
+                try {
+                    new Chart(document.getElementById('headsetChart'), {
+                        type: 'line',
+                        data: {
+                            labels: quarters,
+                            datasets: [{
+                                label: '蓝牙耳机销量',
+                                data: headsetSales,
+                                borderColor: 'rgba(76, 175, 80, 1)',
+                                backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                                borderWidth: 3,
+                                tension: 0.1,
+                                pointBackgroundColor: 'rgba(76, 175, 80, 1)',
+                                pointBorderColor: '#fff',
+                                pointBorderWidth: 2,
+                                pointRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: '蓝牙耳机季度销量',
+                                    font: { size: 16, weight: 'bold' },
+                                    color: '#2e7d32'
+                                },
+                                legend: { display: false }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    title: {
+                                        display: true,
+                                        text: '销量 (万台)',
+                                        color: '#558b2f'
+                                    }
+                                },
+                                x: {
+                                    title: {
+                                        display: true,
+                                        text: '季度',
+                                        color: '#558b2f'
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    hideLoadingIndicator('headsetChart');
+                } catch (error) {
+                    showError('headsetChart', error.message);
+                }
+
+                // 练习2数据
+                const platforms = ['微博', 'B站', '抖音', '小红书', '知乎'];
+                const maleUsers = [55, 45, 50, 30, 60];
+                const femaleUsers = [45, 55, 50, 70, 40];
+
+                // 练习2：男性用户水平条形图
+                try {
+                    new Chart(document.getElementById('maleChart'), {
+                        type: 'bar',
+                        data: {
+                            labels: platforms,
+                            datasets: [{
+                                label: '男性用户',
+                                data: maleUsers,
+                                backgroundColor: 'rgba(33, 150, 243, 0.8)',
+                                borderColor: 'rgba(33, 150, 243, 1)',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            indexAxis: 'y',
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: '各平台男性用户 (百万)',
+                                    font: { size: 14, weight: 'bold' },
+                                    color: '#1976d2'
+                                },
+                                legend: { display: false }
+                            },
+                            scales: {
+                                x: {
+                                    beginAtZero: true,
+                                    max: 80,
+                                    title: {
+                                        display: true,
+                                        text: '用户数 (百万)',
+                                        color: '#1976d2'
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    hideLoadingIndicator('maleChart');
+                } catch (error) {
+                    showError('maleChart', error.message);
+                }
+
+                // 练习2：女性用户水平条形图
+                try {
+                    new Chart(document.getElementById('femaleChart'), {
+                        type: 'bar',
+                        data: {
+                            labels: platforms,
+                            datasets: [{
+                                label: '女性用户',
+                                data: femaleUsers,
+                                backgroundColor: 'rgba(233, 30, 99, 0.8)',
+                                borderColor: 'rgba(233, 30, 99, 1)',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            indexAxis: 'y',
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: '各平台女性用户 (百万)',
+                                    font: { size: 14, weight: 'bold' },
+                                    color: '#c2185b'
+                                },
+                                legend: { display: false }
+                            },
+                            scales: {
+                                x: {
+                                    beginAtZero: true,
+                                    max: 80,
+                                    title: {
+                                        display: true,
+                                        text: '用户数 (百万)',
+                                        color: '#c2185b'
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    hideLoadingIndicator('femaleChart');
+                } catch (error) {
+                    showError('femaleChart', error.message);
+                }
+
+                // 练习3数据
+                const sourceLabels = ['直接访问', '搜索引擎', '社交媒体', '推荐链接'];
+                const source2023 = [20, 40, 30, 10];
+                const source2024 = [15, 35, 40, 10];
+                const monthsGrowth = ['一月', '二月', '三月', '四月', '五月', '六月'];
+                const visits = [1.5, 1.8, 2.2, 2.0, 2.5, 2.8];
+
+                // 练习3：2023年流量来源饼图
+                try {
+                    new Chart(document.getElementById('source2023Chart'), {
+                        type: 'pie',
+                        data: {
+                            labels: sourceLabels,
+                            datasets: [{
+                                data: source2023,
+                                backgroundColor: [
+                                    'rgba(76, 175, 80, 0.8)',
+                                    'rgba(33, 150, 243, 0.8)',
+                                    'rgba(255, 152, 0, 0.8)',
+                                    'rgba(156, 39, 176, 0.8)'
+                                ],
+                                borderColor: '#fff',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: '2023年流量来源',
+                                    font: { size: 14, weight: 'bold' },
+                                    color: '#2e7d32'
+                                },
+                                legend: {
+                                    position: 'bottom',
+                                    labels: { padding: 10 }
+                                }
+                            }
+                        }
+                    });
+                    hideLoadingIndicator('source2023Chart');
+                } catch (error) {
+                    showError('source2023Chart', error.message);
+                }
+
+                // 练习3：2024年流量来源饼图
+                try {
+                    new Chart(document.getElementById('source2024Chart'), {
+                        type: 'pie',
+                        data: {
+                            labels: sourceLabels,
+                            datasets: [{
+                                data: source2024,
+                                backgroundColor: [
+                                    'rgba(76, 175, 80, 0.8)',
+                                    'rgba(33, 150, 243, 0.8)',
+                                    'rgba(255, 152, 0, 0.8)',
+                                    'rgba(156, 39, 176, 0.8)'
+                                ],
+                                borderColor: '#fff',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: '2024年流量来源',
+                                    font: { size: 14, weight: 'bold' },
+                                    color: '#2e7d32'
+                                },
+                                legend: {
+                                    position: 'bottom',
+                                    labels: { padding: 10 }
+                                }
+                            }
+                        }
+                    });
+                    hideLoadingIndicator('source2024Chart');
+                } catch (error) {
+                    showError('source2024Chart', error.message);
+                }
+
+                // 练习3：月度访问量条形图
+                try {
+                    new Chart(document.getElementById('visitsChart'), {
+                        type: 'bar',
+                        data: {
+                            labels: monthsGrowth,
+                            datasets: [{
+                                label: '月度访问量',
+                                data: visits,
+                                backgroundColor: 'rgba(102, 187, 106, 0.8)',
+                                borderColor: 'rgba(76, 175, 80, 1)',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: '月度访问量趋势',
+                                    font: { size: 16, weight: 'bold' },
+                                    color: '#2e7d32'
+                                },
+                                legend: { display: false }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    title: {
+                                        display: true,
+                                        text: '访问量 (百万)',
+                                        color: '#558b2f'
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    hideLoadingIndicator('visitsChart');
+                } catch (error) {
+                    showError('visitsChart', error.message);
+                }
+
+                // 练习4数据
+                const monthNames = ['一月', '二月', '三月', '四月', '五月', '六月'];
+                const stockPrice = [100, 105, 115, 110, 120, 135];
+                const tradeVolume = [1.2, 1.5, 2.0, 1.8, 2.5, 3.0];
+
+                // 练习4：股票双坐标轴图表
+                try {
+                    const stockCtx = document.getElementById('stockChart').getContext('2d');
+                    new Chart(stockCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: monthNames,
+                            datasets: [
+                                {
+                                    label: '成交量 (百万股)',
+                                    data: tradeVolume,
+                                    backgroundColor: 'rgba(33, 150, 243, 0.6)',
+                                    borderColor: 'rgba(33, 150, 243, 1)',
+                                    borderWidth: 2,
+                                    yAxisID: 'y'
+                                },
+                                {
+                                    label: '股价 (元)',
+                                    data: stockPrice,
+                                    type: 'line',
+                                    borderColor: 'rgba(244, 67, 54, 1)',
+                                    backgroundColor: 'rgba(244, 67, 54, 0.1)',
+                                    borderWidth: 3,
+                                    pointBackgroundColor: 'rgba(244, 67, 54, 1)',
+                                    pointBorderColor: '#fff',
+                                    pointBorderWidth: 2,
+                                    pointRadius: 6,
+                                    yAxisID: 'y1',
+                                    tension: 0.1
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            interaction: {
+                                mode: 'index',
+                                intersect: false
+                            },
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: '股票价格与成交量分析',
+                                    font: { size: 18, weight: 'bold' },
+                                    color: '#2e7d32'
+                                },
+                                legend: {
+                                    display: true,
+                                    position: 'top'
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    type: 'linear',
+                                    display: true,
+                                    position: 'left',
+                                    title: {
+                                        display: true,
+                                        text: '成交量 (百万股)',
+                                        color: '#1976d2'
+                                    },
+                                    grid: {
+                                        drawOnChartArea: false
+                                    }
+                                },
+                                y1: {
+                                    type: 'linear',
+                                    display: true,
+                                    position: 'right',
+                                    title: {
+                                        display: true,
+                                        text: '股价 (元)',
+                                        color: '#d32f2f'
+                                    },
+                                    grid: {
+                                        drawOnChartArea: true
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    hideLoadingIndicator('stockChart');
+                } catch (error) {
+                    showError('stockChart', error.message);
+                }
+
+                // 练习5数据
+                const years = ['2021年', '2022年', '2023年', '2024年'];
+                const totalEnrollment = [20000, 21500, 23000, 24000];
+                const colleges = ['工学院', '文学院', '商学院', '理学院'];
+                const enrollmentByCollege = [8000, 5000, 6000, 4000];
+
+                // 练习5：总招生趋势
+                try {
+                    new Chart(document.getElementById('totalEnrollmentChart'), {
+                        type: 'line',
+                        data: {
+                            labels: years,
+                            datasets: [{
+                                label: '总招生人数',
+                                data: totalEnrollment,
+                                borderColor: 'rgba(76, 175, 80, 1)',
+                                backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                                borderWidth: 3,
+                                fill: true,
+                                tension: 0.1,
+                                pointBackgroundColor: 'rgba(76, 175, 80, 1)',
+                                pointBorderColor: '#fff',
+                                pointBorderWidth: 2,
+                                pointRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: '大学年度总招生趋势',
+                                    font: { size: 16, weight: 'bold' },
+                                    color: '#2e7d32'
+                                },
+                                legend: { display: false }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: false,
+                                    title: {
+                                        display: true,
+                                        text: '招生人数',
+                                        color: '#558b2f'
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    hideLoadingIndicator('totalEnrollmentChart');
+                } catch (error) {
+                    showError('totalEnrollmentChart', error.message);
+                }
+
+                // 练习5：学院招生分布饼图
+                try {
+                    new Chart(document.getElementById('collegePieChart'), {
+                        type: 'pie',
+                        data: {
+                            labels: colleges,
+                            datasets: [{
+                                data: enrollmentByCollege,
+                                backgroundColor: [
+                                    'rgba(76, 175, 80, 0.8)',
+                                    'rgba(33, 150, 243, 0.8)',
+                                    'rgba(255, 152, 0, 0.8)',
+                                    'rgba(156, 39, 176, 0.8)'
+                                ],
+                                borderColor: '#fff',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: '各学院招生分布',
+                                    font: { size: 14, weight: 'bold' },
+                                    color: '#2e7d32'
+                                },
+                                legend: {
+                                    position: 'bottom',
+                                    labels: { padding: 10 }
+                                }
+                            }
+                        }
+                    });
+                    hideLoadingIndicator('collegePieChart');
+                } catch (error) {
+                    showError('collegePieChart', error.message);
+                }
+
+                // 练习5：学院招生条形图
+                try {
+                    new Chart(document.getElementById('collegeBarChart'), {
+                        type: 'bar',
+                        data: {
+                            labels: colleges,
+                            datasets: [{
+                                label: '招生人数',
+                                data: enrollmentByCollege,
+                                backgroundColor: 'rgba(102, 187, 106, 0.8)',
+                                borderColor: 'rgba(76, 175, 80, 1)',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                title: {
+                                    display: true,
+                                    text: '各学院招生人数',
+                                    font: { size: 14, weight: 'bold' },
+                                    color: '#2e7d32'
+                                },
+                                legend: { display: false }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    title: {
+                                        display: true,
+                                        text: '招生人数',
+                                        color: '#558b2f'
+                                    }
+                                }
+                            }
+                        }
+                    });
+                    hideLoadingIndicator('collegeBarChart');
+                } catch (error) {
+                    showError('collegeBarChart', error.message);
+                }
+
+                console.log('所有图表初始化完成！');
+
+            } catch (error) {
+                console.error('图表初始化失败:', error);
+                // 显示错误信息
+                document.querySelectorAll('.loading-indicator').forEach(loader => {
+                    loader.innerHTML = `<div class="error-message">图表库加载失败，请检查网络连接</div>`;
+                });
+            }
+        }
+
+        // 页面加载完成后初始化图表
+        document.addEventListener('DOMContentLoaded', initCharts);
+
+        // 备用方案：如果DOM加载失败，5秒后再次尝试
+        setTimeout(() => {
+            if (typeof Chart === 'undefined') {
+                initCharts();
+            }
+        }, 5000);
+    </script>
+</body>
+</html>
